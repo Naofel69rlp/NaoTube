@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.naotube.tv.NaoTubeApp
+import com.naotube.tv.ui.stayOnRight
 import com.naotube.tv.R
 import com.naotube.tv.core.Fmt
 import com.naotube.tv.data.ChannelItem
@@ -235,7 +236,7 @@ fun SearchScreen() {
                         }
                         if (chips.isNotEmpty()) {
                             LazyRow(
-                                Modifier.fillMaxWidth().focusRestorer(),
+                                Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                             ) {
                                 itemsIndexed(chips) { i, s ->
@@ -250,7 +251,7 @@ fun SearchScreen() {
                         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             NaoText("Chaînes", NaoType.Row)
                             LazyRow(
-                                Modifier.fillMaxWidth().focusRestorer(),
+                                Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
                                 itemsIndexed(state.channels) { i, c ->

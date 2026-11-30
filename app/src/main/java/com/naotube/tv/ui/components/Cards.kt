@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.naotube.tv.NaoTubeApp
+import com.naotube.tv.ui.stayOnRight
 import com.naotube.tv.core.Fmt
 import com.naotube.tv.data.ChannelItem
 import com.naotube.tv.data.VideoItem
@@ -151,7 +152,7 @@ fun VideoRow(
         }
         LazyRow(
             state = state,
-            modifier = Modifier.fillMaxWidth().focusRestorer(),
+            modifier = Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
             contentPadding = PaddingValues(start = startPadding, end = 48.dp, top = 6.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(15.dp),
         ) {
@@ -207,7 +208,7 @@ fun ChannelRow(
     Column(Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         NaoText(title, NaoType.Row, Modifier.padding(start = startPadding))
         LazyRow(
-            modifier = Modifier.fillMaxWidth().focusRestorer(),
+            modifier = Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
             contentPadding = PaddingValues(start = startPadding, end = 48.dp, top = 6.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {

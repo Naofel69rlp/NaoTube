@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.naotube.tv.NaoTubeApp
+import com.naotube.tv.ui.stayOnRight
 import com.naotube.tv.R
 import com.naotube.tv.core.Fmt
 import com.naotube.tv.data.ChannelItem
@@ -223,7 +224,7 @@ fun DetailScreen(video: VideoItem) {
                     Column(Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         NaoText("Chapitres", NaoType.Row.copy(fontSize = 14.sp), Modifier.padding(start = 60.dp))
                         LazyRow(
-                            Modifier.fillMaxWidth().focusRestorer(),
+                            Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
                             contentPadding = PaddingValues(start = 60.dp, end = 48.dp, top = 4.dp, bottom = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(9.dp),
                         ) {

@@ -14,7 +14,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { NaoTubeRoot(onExit = { finish() }) }
+        // "naotube.screen" extra: opens a tab directly (used by the automatic tests).
+        val start = intent?.getStringExtra("naotube.screen")
+        setContent { NaoTubeRoot(onExit = { finish() }, startScreen = start) }
     }
 
     override fun onStop() {

@@ -35,14 +35,12 @@ shot 07-retour
 
 # Other screens, opened directly (debug extra understood by MainActivity)
 for screen in search subscriptions library settings; do
+  adb shell am force-stop com.naotube.tv
   adb shell am start -W -n com.naotube.tv/.MainActivity --es naotube.screen "$screen"
   sleep 8
   shot "08-$screen"
 done
 
-adb shell am start -W -n com.naotube.tv/.MainActivity --es naotube.screen search --es naotube.query "musique relaxante"
-sleep 20
-shot 09-search-results
 
 # Search typed with the remote, like on the TV: field -> keyboard -> "search" key, then arrows.
 adb shell am force-stop com.naotube.tv

@@ -50,6 +50,8 @@ class Resolved(
     val subtitles: List<SubtitlesStream>,
     val selectedSubtitle: SubtitlesStream?,
     val isLive: Boolean,
+    /** 0 = best quality, 1 = H.264 up to 1080p, 2 = most compatible stream (see [PlayerEngine.resolve]). */
+    val safeLevel: Int = 0,
 )
 
 object PlayerEngine {
@@ -86,6 +88,31 @@ object PlayerEngine {
                 val infos = MediaCodecUtil.getDecoderInfos(mime, false, false)
                 if (hardwareOnly) infos.any { it.hardwareAccelerated } else infos.isNotEmpty()
             }.getOrDefault(false)
+        }
+    }
+
+    private val decodeCache = HashMap<String, Boolean>()
+
+    /**
+     * True if a decoder of this TV announces it can play this size and frame rate. 4K VP9/AV1
+     * on a TV without a hardware decoder for it would otherwise fail or freeze.
+     */
+    private fun canDecode(family: String, width: Int, height: Int, fps: Int): Boolean {
+        val mime = when (family) {
+            "av1" -> MimeTypes.VIDEO_AV1
+            "vp9" -> MimeTypes.VIDEO_VP9
+            else -> MimeTypes.VIDEO_H264
+        }
+        return decodeCache.getOrPut("$mime/$width/$height/$fps") {
+            runCatching {
+                MediaCodecUtil.getDecoderInfos(mime, false, false).any { decoder ->
+                    // Software decoders only for small pictures.
+                    val fastEnough = decoder.hardwareAccelerated || height <= 720
+                    val sizeOk = width <= 0 || height <= 0 ||
+                        decoder.isVideoSizeAndRateSupportedV21(width, height, fps.coerceAtLeast(1).toDouble())
+                    fastEnough && sizeOk
+                }
+            }.getOrDefault(family == "avc" && height <= 1080)
         }
     }
 
@@ -143,6 +170,7 @@ object PlayerEngine {
         overrideHeight: Int? = null,
         overrideSubtitle: SubtitlesStream? = null,
         subtitlesOff: Boolean = false,
+        safeLevel: Int = 0,
     ): Resolved {
         val ytHls = YoutubeDataSource.Factory(client, false, false)
         val ytDash = YoutubeDataSource.Factory(client, true, true)
@@ -172,39 +200,51 @@ object PlayerEngine {
             else -> screenLimit
         }
 
-        val videoOnly = info.videoOnlyStreams
+        val allVideoOnly = info.videoOnlyStreams
             .filter { it.itagItem != null && usable(it) }
             .filter { it.format == MediaFormat.MPEG_4 || it.format == MediaFormat.WEBM }
             .filter { codecSupported(codecFamily(it.codec)) }
+        // Level 0: everything the TV announces it can decode. Level 1: H.264 up to 1080p only,
+        // which every TV plays. Level 2: the old 360p file with sound included, else small H.264.
+        val videoOnly = when (safeLevel) {
+            0 -> allVideoOnly.filter { canDecode(codecFamily(it.codec), it.width, it.height, it.fps) }
+                .ifEmpty { allVideoOnly.filter { codecFamily(it.codec) == "avc" } }
+            1 -> allVideoOnly.filter { codecFamily(it.codec) == "avc" && it.height in 1..1080 }
+            else -> allVideoOnly.filter { codecFamily(it.codec) == "avc" && it.height in 1..480 }
+        }
         val offered = videoOnly.map { it.height }.filter { it > 0 }.distinct().sortedDescending()
 
-        val chosenVideo: VideoStream? = videoOnly
-            .filter { it.height in 1..limit }
-            .ifEmpty { videoOnly.sortedBy { it.height }.take(1) }
-            .sortedWith(
-                compareByDescending<VideoStream> { it.height }
-                    .thenByDescending { it.fps }
-                    .thenByDescending { codecScore(codecFamily(it.codec), codecPreference) }
-            )
-            .firstOrNull()
+        val muxed = info.videoStreams
+            .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrEmpty() }
+            .maxByOrNull { it.height }
+
+        val chosenVideo: VideoStream? = if (safeLevel >= 2 && muxed != null) {
+            null
+        } else {
+            videoOnly
+                .filter { it.height in 1..limit }
+                .ifEmpty { videoOnly.sortedBy { it.height }.take(1) }
+                .sortedWith(
+                    compareByDescending<VideoStream> { it.height }
+                        .thenByDescending { it.fps }
+                        .thenByDescending { codecScore(codecFamily(it.codec), codecPreference) }
+                )
+                .firstOrNull()
+        }
+        val audio = pickAudio(info.audioStreams)
 
         val sources = ArrayList<MediaSource>()
         var label: String
         val height: Int
 
-        if (chosenVideo != null) {
+        if (chosenVideo != null && audio != null) {
             sources += dashSource(chosenVideo, info, ytDash)
-            val audio = pickAudio(info.audioStreams)
-                ?: error("Aucune piste audio disponible.")
             sources += dashSource(audio, info, ytDash)
             height = chosenVideo.height
             label = qualityLabel(height, chosenVideo.fps)
         } else {
-            // Old fashioned muxed stream (360p) as a last resort.
-            val muxed = info.videoStreams
-                .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-                .maxByOrNull { it.height }
-                ?: error("Aucun flux vidéo lisible pour cette vidéo.")
+            // Old fashioned stream with the sound included (360p).
+            muxed ?: error("Aucun flux vidéo lisible pour cette vidéo.")
             sources += ProgressiveMediaSource.Factory(ytProgressive)
                 .createMediaSource(MediaItem.fromUri(muxed.content))
             height = muxed.height
@@ -235,7 +275,7 @@ object PlayerEngine {
 
         val source = if (sources.size == 1) sources[0] else MergingMediaSource(true, *sources.toTypedArray())
         if (offered.isEmpty()) label = label.ifEmpty { "Auto" }
-        return Resolved(source, offered, height, label, subtitles, subtitle, false)
+        return Resolved(source, offered, height, label, subtitles, subtitle, false, safeLevel)
     }
 
     fun isFrench(s: SubtitlesStream): Boolean =

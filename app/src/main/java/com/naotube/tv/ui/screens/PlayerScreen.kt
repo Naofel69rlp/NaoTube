@@ -138,6 +138,11 @@ private class PlaybackSession(
     var skipToastAt by mutableLongStateOf(0L)
 
     private var refreshedOnce = false
+
+    /** Raised after a failure: 1 = H.264 ≤ 1080p, 2 = most compatible stream. */
+    private var safeLevel = 0
+    private var extractRetried = false
+    private var preparedAt = 0L
     private var lastSave = 0L
     private val skipped = HashSet<String>()
     private var loadJob: Job? = null
@@ -169,6 +174,9 @@ private class PlaybackSession(
                 load(force = true, keepPosition = player.currentPosition)
                 return
             }
+            val network = e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+            if (!network && fallBack()) return
             loading = false
             error = when (e.errorCode) {
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
@@ -187,8 +195,22 @@ private class PlaybackSession(
         ActivePlayer.current = player
     }
 
+    /**
+     * The TV could not play the chosen stream: try a more compatible one, from where we were.
+     * @return false when there is nothing left to try.
+     */
+    private fun fallBack(): Boolean {
+        if (safeLevel >= 2) return false
+        safeLevel++
+        val at = player.currentPosition.takeIf { it > 0 }
+        load(force = safeLevel == 2, keepPosition = at, keepChoices = false)
+        return true
+    }
+
     fun load(force: Boolean = false, keepPosition: Long? = null, height: Int? = null,
-             subtitle: SubtitlesStream? = null, subtitlesOff: Boolean = false) {
+             subtitle: SubtitlesStream? = null, subtitlesOff: Boolean = false,
+             keepChoices: Boolean = true) {
+        if (height != null) safeLevel = 0 // the user picked a quality himself
         loadJob?.cancel()
         error = null
         loading = true
@@ -202,15 +224,17 @@ private class PlaybackSession(
                         maxQuality = s.maxQuality.value,
                         codecPreference = s.codec.value,
                         subtitleMode = s.subtitles.value,
-                        overrideHeight = height ?: resolved?.selectedHeight?.takeIf { keepPosition != null && it > 0 },
+                        overrideHeight = height ?: resolved?.selectedHeight?.takeIf { keepChoices && keepPosition != null && it > 0 },
                         overrideSubtitle = subtitle ?: resolved?.selectedSubtitle?.takeIf { keepPosition != null && !subtitlesOff },
                         subtitlesOff = subtitlesOff,
+                        safeLevel = safeLevel,
                     )
                 }
                 info = streamInfo
                 resolved = res
                 val start = keepPosition ?: initialPosition(streamInfo)
                 player.setMediaSource(res.source, start)
+                preparedAt = System.currentTimeMillis()
                 player.prepare()
                 player.playWhenReady = true
                 if (segments.isEmpty() && s.sponsorBlock.value && !res.isLive) {
@@ -219,6 +243,19 @@ private class PlaybackSession(
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (t: Throwable) {
+                if (!extractRetried && t !is IllegalArgumentException) {
+                    // YouTube sometimes answers badly once: ask again with fresh data.
+                    extractRetried = true
+                    delay(800)
+                    load(force = true, keepPosition = keepPosition, keepChoices = keepChoices)
+                    return@launch
+                }
+                if (t is IllegalStateException && safeLevel < 2) {
+                    // No stream fits at this level: try the more compatible ones.
+                    safeLevel = 2
+                    load(force = false, keepPosition = keepPosition, keepChoices = false)
+                    return@launch
+                }
                 loading = false
                 error = (t as? IllegalStateException)?.message?.takeIf { it.isNotBlank() && t.cause == null }
                     ?: (t as? IllegalArgumentException)?.message
@@ -237,6 +274,13 @@ private class PlaybackSession(
 
     /** Called every 250 ms. */
     fun tick() {
+        // Stuck loading (decoder that never starts, stream that never comes): try another one.
+        if (loading && error == null && preparedAt > 0 && player.playbackState == Player.STATE_BUFFERING &&
+            System.currentTimeMillis() - preparedAt > 25_000
+        ) {
+            preparedAt = 0
+            fallBack()
+        }
         position = player.currentPosition
         duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: duration
         buffered = player.bufferedPosition

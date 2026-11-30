@@ -63,7 +63,7 @@ import com.naotube.tv.ui.theme.NaoColors
 import com.naotube.tv.ui.theme.NaoTheme
 
 @Composable
-fun NaoTubeRoot(onExit: () -> Unit) {
+fun NaoTubeRoot(onExit: () -> Unit, startScreen: String? = null) {
     NaoTheme {
         val nav = remember { Navigator() }
         val holder = rememberSaveableStateHolder()
@@ -75,6 +75,15 @@ fun NaoTubeRoot(onExit: () -> Unit) {
             if (System.currentTimeMillis() - last > 24 * 3600_000L) {
                 app.settings.lastUpdateCheck.value = System.currentTimeMillis()
                 app.updater.check()
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            when (startScreen) {
+                "search" -> nav.openTab(Screen.Search)
+                "subscriptions" -> nav.openTab(Screen.Subscriptions)
+                "library" -> nav.openTab(Screen.Library)
+                "settings" -> nav.openTab(Screen.Settings)
             }
         }
 

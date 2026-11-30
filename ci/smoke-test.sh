@@ -44,6 +44,45 @@ adb shell am start -W -n com.naotube.tv/.MainActivity --es naotube.screen search
 sleep 20
 shot 09-search-results
 
+# Search typed with the remote, like on the TV: field -> keyboard -> "search" key, then arrows.
+adb shell am force-stop com.naotube.tv
+adb shell am start -W -n com.naotube.tv/.MainActivity --es naotube.screen search
+sleep 8
+key KEYCODE_DPAD_CENTER 2
+adb shell input text squeezie
+sleep 4
+shot 10-search-typed
+key KEYCODE_ENTER 12
+shot 11-search-submitted
+key KEYCODE_DPAD_RIGHT 2
+shot 12-search-right
+key KEYCODE_DPAD_RIGHT 2
+key KEYCODE_DPAD_DOWN 2
+shot 13-search-down
+key KEYCODE_DPAD_LEFT 2
+key KEYCODE_DPAD_LEFT 2
+key KEYCODE_DPAD_LEFT 2
+shot 14-search-rail
+key KEYCODE_DPAD_RIGHT 2
+shot 15-search-back-right
+
+# Same, but picking a suggestion chip ("recherche rapide").
+adb shell am force-stop com.naotube.tv
+adb shell am start -W -n com.naotube.tv/.MainActivity --es naotube.screen search
+sleep 8
+key KEYCODE_DPAD_CENTER 2
+adb shell input text squeez
+sleep 4
+key KEYCODE_BACK 2
+key KEYCODE_DPAD_DOWN 2
+shot 16-chip-focus
+key KEYCODE_DPAD_CENTER 12
+shot 17-chip-results
+key KEYCODE_DPAD_RIGHT 2
+shot 18-chip-right
+key KEYCODE_DPAD_DOWN 2
+shot 19-chip-down
+
 adb logcat -d > shots/logcat.txt
 adb logcat -d -b crash > shots/crash.txt || true
 grep -E "AndroidRuntime|FATAL EXCEPTION|NaoTube" shots/logcat.txt > shots/errors.txt || true

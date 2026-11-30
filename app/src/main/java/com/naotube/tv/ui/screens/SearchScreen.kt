@@ -38,6 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
@@ -295,6 +302,8 @@ private fun SearchField(
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalAccent.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(13.dp)
@@ -316,7 +325,25 @@ private fun SearchField(
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).remembered("field", focusRequester),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // With a remote, the arrows leave the field (to the suggestions, results,
+                    // micro, menu) instead of moving the text cursor.
+                    .onPreviewKeyEvent { e ->
+                        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        val direction = when (e.key) {
+                            Key.DirectionDown -> FocusDirection.Down
+                            Key.DirectionUp -> FocusDirection.Up
+                            Key.DirectionRight -> FocusDirection.Right
+                            Key.DirectionLeft -> FocusDirection.Left
+                            else -> null
+                        } ?: return@onPreviewKeyEvent false
+                        keyboard?.hide()
+                        focusManager.moveFocus(direction)
+                        true
+                    }
+                    .focusRequester(focusRequester)
+                    .remembered("field", focusRequester),
                 singleLine = true,
                 textStyle = NaoType.Title.copy(fontSize = 17.sp, color = Color.White),
                 cursorBrush = SolidColor(accent.main),

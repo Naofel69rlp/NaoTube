@@ -80,6 +80,12 @@ key KEYCODE_DPAD_RIGHT 2
 shot 18-chip-right
 key KEYCODE_DPAD_DOWN 2
 shot 19-chip-down
+key KEYCODE_DPAD_UP 2
+key KEYCODE_DPAD_UP 2
+key KEYCODE_DPAD_UP 2
+shot 20-back-to-field
+key KEYCODE_DPAD_RIGHT 2
+shot 21-field-right-mic
 
 adb logcat -d > shots/logcat.txt
 adb logcat -d -b crash > shots/crash.txt || true

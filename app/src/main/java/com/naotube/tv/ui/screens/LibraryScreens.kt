@@ -27,7 +27,6 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.naotube.tv.NaoTubeApp
-import com.naotube.tv.ui.stayOnRight
 import com.naotube.tv.R
 import com.naotube.tv.core.Fmt
 import com.naotube.tv.ui.InitialFocus
@@ -87,7 +86,7 @@ fun SubscriptionsScreen() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         NaoText("Mes chaînes · ${subs.size}", NaoType.Row)
                         LazyRow(
-                            Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
+                            Modifier.fillMaxWidth().focusRestorer().focusGroup(),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             itemsIndexed(subs, key = { _, c -> c.url }) { i, c ->

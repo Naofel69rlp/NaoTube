@@ -36,6 +36,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,6 +118,15 @@ fun NaoIcon(@DrawableRes icon: Int, tint: Color, size: Dp, modifier: Modifier = 
  * The basic TV building block: a clickable surface that grows, gets a white ring and glows in
  * the accent colour when the remote's focus lands on it.
  */
+/** True for the last item of a horizontal row: "right" then stays on it. */
+val LocalLastInRow = compositionLocalOf { false }
+
+/** Marks [content] as the last item of its row (see [LocalLastInRow]). */
+@Composable
+fun RowItem(isLast: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalLastInRow provides isLast, content = content)
+}
+
 @Composable
 fun FocusSurface(
     onClick: () -> Unit,
@@ -166,6 +178,8 @@ fun FocusSurface(
             )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { onFocusChange?.invoke(it.isFocused) }
+            // Last item of a row: "right" must not jump to the search field or another row.
+            .then(if (LocalLastInRow.current) Modifier.focusProperties { right = FocusRequester.Cancel } else Modifier)
             .clickable(
                 interactionSource = interaction,
                 indication = null,

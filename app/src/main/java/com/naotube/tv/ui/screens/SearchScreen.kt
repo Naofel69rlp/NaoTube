@@ -54,7 +54,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.naotube.tv.NaoTubeApp
-import com.naotube.tv.ui.stayOnRight
 import com.naotube.tv.R
 import com.naotube.tv.core.Fmt
 import com.naotube.tv.data.ChannelItem
@@ -70,6 +69,7 @@ import com.naotube.tv.ui.components.MessagePanel
 import com.naotube.tv.ui.components.NaoIcon
 import com.naotube.tv.ui.components.NaoText
 import com.naotube.tv.ui.components.RoundIconButton
+import com.naotube.tv.ui.components.RowItem
 import com.naotube.tv.ui.components.ShimmerRow
 import com.naotube.tv.ui.components.StatusCorner
 import com.naotube.tv.ui.components.VideoGrid
@@ -236,11 +236,13 @@ fun SearchScreen() {
                         }
                         if (chips.isNotEmpty()) {
                             LazyRow(
-                                Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
+                                Modifier.fillMaxWidth().focusRestorer(),
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                             ) {
                                 itemsIndexed(chips) { i, s ->
-                                    Chip(s, { state.search(scope, s) }, icon = R.drawable.ic_search)
+                                    RowItem(i == chips.lastIndex) {
+                                        Chip(s, { state.search(scope, s) }, icon = R.drawable.ic_search)
+                                    }
                                 }
                             }
                         }
@@ -251,11 +253,13 @@ fun SearchScreen() {
                         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             NaoText("Chaînes", NaoType.Row)
                             LazyRow(
-                                Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
+                                Modifier.fillMaxWidth().focusRestorer(),
                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
                                 itemsIndexed(state.channels) { i, c ->
-                                    ChannelBubble(c, "sch/$i/${c.url}", onClick = { nav.push(Screen.Channel(c)) })
+                                    RowItem(i == state.channels.lastIndex) {
+                                        ChannelBubble(c, "sch/$i/${c.url}", onClick = { nav.push(Screen.Channel(c)) })
+                                    }
                                 }
                             }
                         }

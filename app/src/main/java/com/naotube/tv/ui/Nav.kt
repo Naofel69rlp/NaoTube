@@ -15,9 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import com.naotube.tv.data.ChannelItem
@@ -199,12 +196,3 @@ fun <T> rememberLoader(key: String, block: suspend () -> T): Loader<T> {
     return loader
 }
 
-/**
- * For a horizontal row: "right" on its last item stays there instead of jumping to whatever
- * lies above or below (the search field, another row…).
- */
-fun Modifier.stayOnRight(): Modifier = this
-    .focusProperties {
-        onExit = { if (requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
-    }
-    .focusGroup()

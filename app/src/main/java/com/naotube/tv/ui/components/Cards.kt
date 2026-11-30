@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.naotube.tv.NaoTubeApp
-import com.naotube.tv.ui.stayOnRight
 import com.naotube.tv.core.Fmt
 import com.naotube.tv.data.ChannelItem
 import com.naotube.tv.data.VideoItem
@@ -152,17 +151,19 @@ fun VideoRow(
         }
         LazyRow(
             state = state,
-            modifier = Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
+            modifier = Modifier.fillMaxWidth().focusRestorer(),
             contentPadding = PaddingValues(start = startPadding, end = 48.dp, top = 6.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(15.dp),
         ) {
             itemsIndexed(videos, key = { i, v -> "$i-${v.url}" }) { i, v ->
-                VideoCard(
-                    video = v,
-                    focusKey = "$rowKey/$i/${v.url}",
-                    onClick = { onOpen(v) },
-                    onFocused = onFocused,
-                )
+                RowItem(i == videos.lastIndex) {
+                    VideoCard(
+                        video = v,
+                        focusKey = "$rowKey/$i/${v.url}",
+                        onClick = { onOpen(v) },
+                        onFocused = onFocused,
+                    )
+                }
             }
         }
     }
@@ -208,12 +209,14 @@ fun ChannelRow(
     Column(Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         NaoText(title, NaoType.Row, Modifier.padding(start = startPadding))
         LazyRow(
-            modifier = Modifier.fillMaxWidth().focusRestorer().stayOnRight(),
+            modifier = Modifier.fillMaxWidth().focusRestorer(),
             contentPadding = PaddingValues(start = startPadding, end = 48.dp, top = 6.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             itemsIndexed(channels, key = { i, c -> "$i-${c.url}" }) { i, c ->
-                ChannelBubble(c, "$rowKey/$i/${c.url}", onClick = { onOpen(c) })
+                RowItem(i == channels.lastIndex) {
+                    ChannelBubble(c, "$rowKey/$i/${c.url}", onClick = { onOpen(c) })
+                }
             }
         }
     }

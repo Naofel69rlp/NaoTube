@@ -11,6 +11,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
@@ -98,7 +101,17 @@ class YouTubeRepository {
             if (!forceRefresh && cached != null && now - cached.first < 20 * 60_000) {
                 return@withContext cached.second
             }
-            val info = StreamInfo.getInfo(service, url)
+            val info = try {
+                StreamInfo.getInfo(service, url)
+            } catch (e: ContentNotAvailableException) {
+                // NewPipe recognises YouTube's reasons (bot check, age limit, country…) only in
+                // English: with a French interface they all become "not available". Ask again
+                // in English to get the real reason (and sometimes the video itself).
+                if (e.javaClass != ContentNotAvailableException::class.java) throw e
+                val extractor = service.getStreamExtractor(url)
+                extractor.forceLocalization(Localization("en", NewPipe.getPreferredContentCountry().countryCode))
+                StreamInfo.getInfo(extractor)
+            }
             streamCache[url] = now to info
             info
         }

@@ -131,7 +131,12 @@ object Fmt {
             is GeographicRestrictionException -> "Cette vidéo n'est pas disponible dans ton pays."
             is PrivateContentException -> "Cette vidéo est privée."
             is PaidContentException -> "Cette vidéo est payante ou réservée aux membres de la chaîne."
-            is ContentNotAvailableException -> "Ce contenu n'est pas disponible."
+            is ContentNotAvailableException -> {
+                // Show YouTube's own explanation: 'Got error UNPLAYABLE: "reason"'.
+                val reason = cause.message?.substringAfter(": \"", "")?.removeSuffix("\"")?.trim()
+                if (reason.isNullOrEmpty() || reason == "null") "Ce contenu n'est pas disponible."
+                else "Ce contenu n'est pas disponible. YouTube indique : « $reason »"
+            }
             is ReCaptchaException -> "YouTube limite temporairement les requêtes. Réessaie dans un moment."
             is UnknownHostException, is ConnectException ->
                 "Pas de connexion Internet. Vérifie ton réseau."

@@ -1,0 +1,7 @@
+15:FAILURE: Build failed with an exception.
+17:* What went wrong:
+22:> Run gradlew tasks to get a list of available tasks.
+23:> For more on name expansion, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:name_abbreviation in the Gradle documentation.
+24:> Run with --info or --debug option to get more log output.
+25:> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+26:> Get more help at https://help.gradle.org.

@@ -1,0 +1,24 @@
+15:> Task :checkRuntime
+16:> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+17:> Task :convertXmlValueResourcesForMain NO-SOURCE
+18:> Task :copyNonXmlValueResourcesForMain NO-SOURCE
+19:> Task :prepareComposeResourcesTaskForMain NO-SOURCE
+20:> Task :generateResourceAccessorsForMain SKIPPED
+21:> Task :generateActualResourceCollectorsForMain SKIPPED
+22:> Task :generateBuildInfo
+23:> Task :generateComposeResClass SKIPPED
+24:> Task :syncSharedSources
+25:> Task :assembleMainResources
+26:> Task :syncSharedResources
+27:> Task :processResources
+28:> Task :createRuntimeImage
+29:> Task :prepareAppResources
+30:> Task :unpackDefaultComposeDesktopJvmApplicationResources
+32:> Task :downloadWix
+35:> Task :compileKotlin
+36:> Task :unzipWix
+38:> Task :compileKotlin
+42:> Task :compileJava NO-SOURCE
+43:> Task :classes
+44:> Task :jar
+46:> Task :createDistributable

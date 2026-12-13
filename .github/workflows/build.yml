@@ -31,7 +31,7 @@ jobs:
 
       - name: Build the release APK
         shell: bash
-        run: ./gradlew testReleaseUnitTest assembleRelease --stacktrace --console=plain 2>&1 | tee build.log
+        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace --console=plain 2>&1 | tee build.log
 
       - name: Publish the APK as a GitHub release
         id: publish

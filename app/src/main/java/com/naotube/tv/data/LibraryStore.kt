@@ -44,6 +44,14 @@ class LibraryStore(context: Context) {
     private val _watchLater = MutableStateFlow(read("watch_later.json", videoList))
     val watchLater: StateFlow<List<VideoItem>> = _watchLater
 
+    /** Mirrors changes to the signed-in YouTube account (set by the app). */
+    var remote: RemoteLibrary? = null
+
+    interface RemoteLibrary {
+        fun subscriptionChanged(channel: ChannelItem, subscribed: Boolean)
+        fun watchLaterChanged(video: VideoItem, added: Boolean)
+    }
+
     // ------------------------------------------------------------ subscriptions
 
     fun isSubscribed(channelUrl: String): Boolean =
@@ -52,11 +60,24 @@ class LibraryStore(context: Context) {
     fun toggleSubscription(channel: ChannelItem) {
         if (channel.url.isEmpty()) return
         val current = _subscriptions.value
-        val updated = if (current.any { it.url == channel.url }) {
+        val wasSubscribed = current.any { it.url == channel.url }
+        val updated = if (wasSubscribed) {
             current.filterNot { it.url == channel.url }
         } else {
             listOf(channel) + current
         }
+        _subscriptions.value = updated
+        write("subscriptions.json", channelList, updated)
+        remote?.subscriptionChanged(channel, !wasSubscribed)
+    }
+
+    /** Adds the channels of the YouTube account that are not in the list yet. */
+    fun mergeSubscriptions(channels: List<ChannelItem>) {
+        val current = _subscriptions.value
+        val known = current.map { it.url }.toSet()
+        val added = channels.filter { it.url.isNotEmpty() && it.url !in known }
+        if (added.isEmpty()) return
+        val updated = current + added
         _subscriptions.value = updated
         write("subscriptions.json", channelList, updated)
     }
@@ -95,13 +116,15 @@ class LibraryStore(context: Context) {
 
     fun toggleWatchLater(video: VideoItem) {
         val current = _watchLater.value
-        val updated = if (current.any { it.url == video.url }) {
+        val wasIn = current.any { it.url == video.url }
+        val updated = if (wasIn) {
             current.filterNot { it.url == video.url }
         } else {
             listOf(video) + current
         }
         _watchLater.value = updated
         write("watch_later.json", videoList, updated)
+        remote?.watchLaterChanged(video, !wasIn)
     }
 
     // ------------------------------------------------------------ storage

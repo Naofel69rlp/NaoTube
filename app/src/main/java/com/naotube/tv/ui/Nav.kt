@@ -32,6 +32,8 @@ sealed interface Screen {
     data object Subscriptions : Screen
     data object Library : Screen
     data object Settings : Screen
+    data object Account : Screen
+    data class TvBrowse(val browseId: String, val title: String) : Screen
     data class Detail(val video: VideoItem) : Screen
     data class Channel(val channel: ChannelItem) : Screen
     data class Player(val video: VideoItem, val fromStart: Boolean = false, val startMs: Long? = null) : Screen

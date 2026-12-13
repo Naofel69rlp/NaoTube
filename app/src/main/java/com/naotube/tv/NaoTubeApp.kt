@@ -18,6 +18,9 @@ import com.naotube.tv.core.NaoDownloader
 import com.naotube.tv.data.LibraryStore
 import com.naotube.tv.data.SponsorBlock
 import com.naotube.tv.data.Updater
+import com.naotube.tv.data.AccountSync
+import com.naotube.tv.data.TvApi
+import com.naotube.tv.data.YouTubeAccount
 import com.naotube.tv.data.YouTubeRepository
 import okhttp3.OkHttpClient
 import org.schabi.newpipe.extractor.NewPipe
@@ -39,6 +42,10 @@ class NaoTubeApp : Application(), SingletonImageLoader.Factory {
         private set
     lateinit var updater: Updater
         private set
+    lateinit var account: YouTubeAccount
+        private set
+    lateinit var tv: TvApi
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -54,12 +61,17 @@ class NaoTubeApp : Application(), SingletonImageLoader.Factory {
         library = LibraryStore(this)
         sponsorBlock = SponsorBlock(httpClient)
         updater = Updater(this, httpClient)
+        account = YouTubeAccount(this, httpClient)
+        tv = TvApi(httpClient, account)
+        library.remote = AccountSync(account, tv)
+        if (account.signedIn.value) AccountSync.importSubscriptions(this)
     }
 
     /** French UI language for YouTube texts ("il y a 2 jours"…), country chosen in settings. */
     fun applyContentCountry(country: String) {
         NewPipe.setPreferredLocalization(Localization("fr", country))
         NewPipe.setPreferredContentCountry(ContentCountry(country))
+        TvApi.country = country
     }
 
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)

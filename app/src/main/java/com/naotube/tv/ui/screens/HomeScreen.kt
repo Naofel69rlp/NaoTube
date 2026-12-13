@@ -84,7 +84,18 @@ fun HomeScreen() {
     val subs by app.library.subscriptions.collectAsState()
     val history by app.library.history.collectAsState()
 
-    val loader = rememberLoader("home") {
+    val signedIn by app.account.signedIn.collectAsState()
+    val loader = rememberLoader<List<Section>>("home:$signedIn:${Loaderless.version}") {
+        if (signedIn) {
+            // The account's own YouTube home page.
+            val page = runCatching { app.tv.browse("default") }.getOrNull()
+            val rows = page?.shelves.orEmpty()
+                .filter { it.videos.isNotEmpty() }
+                .mapIndexed { i, shelf ->
+                    Section("yt$i", shelf.title.ifBlank { "Pour toi" }, null, shelf.videos.filterNot { it.isShort }.ifEmpty { shelf.videos })
+                }
+            if (rows.isNotEmpty()) return@rememberLoader rows
+        }
         coroutineScope {
             val feed = async {
                 runCatching { app.repository.subscriptionFeed(app.library.subscriptions.value, 40) }

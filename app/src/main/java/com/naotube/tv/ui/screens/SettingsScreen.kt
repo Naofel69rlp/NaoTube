@@ -66,6 +66,9 @@ fun SettingsScreen() {
     val country by s.contentCountry.flow.collectAsState()
     val accentKey by s.accent.flow.collectAsState()
     val update by app.updater.state.collectAsState()
+    val signedIn by app.account.signedIn.collectAsState()
+    val profile by app.account.profile.collectAsState()
+    val nav = com.naotube.tv.ui.LocalNav.current
 
     Box(Modifier.fillMaxSize()) {
         StatusCorner(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 32.dp))
@@ -75,12 +78,19 @@ fun SettingsScreen() {
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             item { NaoText("RÉGLAGES", NaoType.Overline, color = accent.text) }
-            item { NaoText("Lecture", NaoType.Row, Modifier.padding(top = 8.dp, bottom = 2.dp)) }
+            item { NaoText("Compte", NaoType.Row, Modifier.padding(top = 8.dp, bottom = 2.dp)) }
+            item {
+                SettingRow(
+                    R.drawable.ic_person, "Compte YouTube",
+                    if (signedIn) (profile?.name ?: "Connecté") else "Se connecter avec un code",
+                    Modifier.remembered("account", first),
+                ) { nav.push(com.naotube.tv.ui.Screen.Account) }
+            }
+            item { NaoText("Lecture", NaoType.Row, Modifier.padding(top = 12.dp, bottom = 2.dp)) }
             item {
                 SettingRow(
                     R.drawable.ic_tv, "Qualité maximale",
                     if (quality == 0) "Automatique (selon ta TV)" else PlayerLabel(quality),
-                    Modifier.remembered("q", first),
                 ) { s.maxQuality.cycle(listOf(0, 2160, 1440, 1080, 720, 480)) }
             }
             item {
@@ -160,7 +170,7 @@ fun SettingsScreen() {
                 Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     NaoText("NaoTube ${app.updater.currentVersion} — logiciel libre (GPL-3.0)", NaoType.CardMeta.copy(fontSize = 10.sp))
                     NaoText(
-                        "Moteur vidéo : NewPipe Extractor · Segments : SponsorBlock (sponsor.ajay.app). Tes données restent sur la TV.",
+                        "Moteur vidéo : NewPipe Extractor · Segments : SponsorBlock (sponsor.ajay.app). Sans compte, tes données restent sur la TV.",
                         NaoType.CardMeta.copy(fontSize = 10.sp),
                     )
                 }

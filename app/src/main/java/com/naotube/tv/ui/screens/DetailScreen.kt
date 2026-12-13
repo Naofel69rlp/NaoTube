@@ -24,6 +24,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import com.naotube.tv.data.videoIdOf
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -97,6 +103,12 @@ fun DetailScreen(video: VideoItem) {
         subscriberCount = info?.uploaderSubscriberCount ?: -1,
     )
     val subscribed = subs.any { it.url == channel.url }
+    val signedIn by app.account.signedIn.collectAsState()
+    var liked by remember(video.url) { mutableStateOf<Boolean?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(video.url, signedIn) {
+        if (signedIn) liked = runCatching { app.tv.videoState(videoIdOf(video.url)).first }.getOrNull() ?: false
+    }
 
     Box(Modifier.fillMaxSize()) {
         NetImage(full.hiResThumbnail, Modifier.fillMaxSize(), fallbackUrl = full.thumbnail ?: video.thumbnail)
@@ -211,6 +223,18 @@ fun DetailScreen(video: VideoItem) {
                             icon = if (inLater) R.drawable.ic_check else R.drawable.ic_clock,
                             height = 38.dp,
                         )
+                        val isLiked = liked
+                        if (signedIn && isLiked != null) {
+                            PillButton(
+                                if (isLiked) "Aimé" else "J'aime",
+                                {
+                                    liked = !isLiked
+                                    scope.launch { runCatching { app.tv.like(videoIdOf(video.url), !isLiked) } }
+                                },
+                                icon = if (isLiked) R.drawable.ic_check else R.drawable.ic_thumb,
+                                height = 38.dp,
+                            )
+                        }
                         if (loader.state is Load.Failed) {
                             PillButton("Réessayer", { loader.reload() }, icon = R.drawable.ic_refresh, height = 38.dp)
                         }

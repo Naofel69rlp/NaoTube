@@ -55,6 +55,11 @@ fun SubscriptionsScreen() {
     val nav = LocalNav.current
     val accent = LocalAccent.current
     val subs by app.library.subscriptions.collectAsState()
+    val signedIn by app.account.signedIn.collectAsState()
+    if (signedIn) {
+        AccountSubscriptions()
+        return
+    }
     val loader = rememberLoader("feed:${subs.size}") { app.repository.subscriptionFeed(subs, 120) }
     val first = remember { FocusRequester() }
     InitialFocus(first)
@@ -118,6 +123,7 @@ fun LibraryScreen() {
     val accent = LocalAccent.current
     val history by app.library.history.collectAsState()
     val later by app.library.watchLater.collectAsState()
+    val signedIn by app.account.signedIn.collectAsState()
     var tab by remember { mutableStateOf(memory.get("tab") { 0 }) }
     val first = remember { FocusRequester() }
     InitialFocus(first)
@@ -144,6 +150,10 @@ fun LibraryScreen() {
                                 Chip(label, { tab = i; memory.data["tab"] = i }, selected = i == tab)
                             }
                         }
+                        if (signedIn) {
+                            Chip("Historique YouTube", { nav.push(Screen.TvBrowse("FEhistory", "Historique YouTube")) })
+                            Chip("Mon YouTube", { nav.push(Screen.TvBrowse("FEmy_youtube", "Mon YouTube")) })
+                        }
                         if (tab == 2 && history.isNotEmpty()) {
                             PillButton("Effacer l'historique", { app.library.clearHistory() }, icon = R.drawable.ic_trash, height = 28.dp)
                         }
@@ -163,5 +173,72 @@ fun LibraryScreen() {
                 }
             },
         )
+    }
+}
+
+/** Subscriptions of the signed-in YouTube account: its channels and their latest videos. */
+@Composable
+private fun AccountSubscriptions() {
+    val app = NaoTubeApp.instance
+    val nav = LocalNav.current
+    val accent = LocalAccent.current
+    val loader = rememberLoader("tvsubs:${Loaderless.version}") { app.tv.browse("FEsubscriptions") }
+    val first = remember { FocusRequester() }
+    InitialFocus(first, ready = loader.state !is Load.Loading)
+
+    Box(Modifier.fillMaxSize()) {
+        StatusCorner(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 32.dp))
+        when (val s = loader.state) {
+            Load.Loading -> Column(Modifier.padding(top = 70.dp)) { repeat(3) { ShimmerRow() } }
+            is Load.Failed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                MessagePanel("Impossible de charger tes abonnements", Fmt.error(s.error),
+                    actionLabel = "Réessayer", onAction = { loader.reload() }, focusRequester = first)
+            }
+            is Load.Ok -> {
+                val page = s.value
+                val videos = page.shelves.flatMap { it.videos }.distinctBy { it.id }
+                if (page.shelves.size <= 1) {
+                    VideoGrid(
+                        gridKey = "tvfeed",
+                        videos = videos,
+                        onOpen = { openVideo(nav, it) },
+                        modifier = Modifier.fillMaxSize(),
+                        topPadding = 32.dp,
+                        header = {
+                            fullWidth("t") { NaoText("ABONNEMENTS", NaoType.Overline, color = accent.text) }
+                            if (page.navChannels.isNotEmpty()) fullWidth("channels") {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    NaoText("Mes chaînes · ${page.navChannels.size}", NaoType.Row)
+                                    LazyRow(
+                                        Modifier.fillMaxWidth().focusRestorer().focusGroup(),
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    ) {
+                                        itemsIndexed(page.navChannels, key = { _, c -> c.url }) { i, c ->
+                                            Box(if (i == 0) Modifier.remembered("first-ch", first) else Modifier) {
+                                                ChannelBubble(c, "tvsubs/${c.url}", onClick = { nav.push(Screen.Channel(c)) })
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            fullWidth("feedtitle") { NaoText("Dernières vidéos", NaoType.Row) }
+                            if (videos.isEmpty()) fullWidth("n") { NaoText("Rien de nouveau.", NaoType.Body) }
+                        },
+                    )
+                } else {
+                    TvShelvesColumn(
+                        page = page,
+                        firstFocus = first,
+                        modifier = Modifier.fillMaxSize().padding(top = 32.dp),
+                        header = {
+                            item("t") { NaoText("ABONNEMENTS", NaoType.Overline, color = accent.text, modifier = Modifier.padding(start = 86.dp)) }
+                            if (page.navChannels.isNotEmpty()) item("channels") {
+                                com.naotube.tv.ui.components.ChannelRow("tvsubs", "Mes chaînes", page.navChannels, onOpen = { nav.push(Screen.Channel(it)) })
+                            }
+                        },
+                    )
+                }
+            }
+        }
     }
 }

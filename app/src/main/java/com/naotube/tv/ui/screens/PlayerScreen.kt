@@ -307,7 +307,14 @@ private class PlaybackSession(
         val p = if (finished) d else player.currentPosition
         if (p < 5_000 && !finished) return
         app.library.saveProgress(fullVideo, p, d)
+        // YouTube history of the signed-in account: once when the video starts, then on exit.
+        if (force || !reportedToAccount) {
+            reportedToAccount = true
+            com.naotube.tv.data.AccountSync.watched(app, fullVideo, p, d)
+        }
     }
+
+    private var reportedToAccount = false
 
     fun nextVideo(): VideoItem? {
         if (!app.settings.autoplay.value) return null

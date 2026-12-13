@@ -57,6 +57,8 @@ import com.naotube.tv.ui.screens.LibraryScreen
 import com.naotube.tv.ui.screens.PlayerScreen
 import com.naotube.tv.ui.screens.SearchScreen
 import com.naotube.tv.ui.screens.SettingsScreen
+import com.naotube.tv.ui.screens.TvBrowseScreen
+import com.naotube.tv.ui.screens.AccountScreen
 import com.naotube.tv.ui.screens.SubscriptionsScreen
 import com.naotube.tv.ui.theme.LocalAccent
 import com.naotube.tv.ui.theme.NaoColors
@@ -121,6 +123,8 @@ private fun ScreenContent(screen: Screen) {
         Screen.Subscriptions -> SubscriptionsScreen()
         Screen.Library -> LibraryScreen()
         Screen.Settings -> SettingsScreen()
+        Screen.Account -> AccountScreen()
+        is Screen.TvBrowse -> TvBrowseScreen(screen.browseId, screen.title)
         is Screen.Detail -> DetailScreen(screen.video)
         is Screen.Channel -> ChannelScreen(screen.channel)
         is Screen.Player -> PlayerScreen(screen.video, screen.fromStart, screen.startMs)

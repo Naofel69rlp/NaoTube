@@ -86,6 +86,10 @@ fun NaoTubeRoot(onExit: () -> Unit, startScreen: String? = null) {
                 "subscriptions" -> nav.openTab(Screen.Subscriptions)
                 "library" -> nav.openTab(Screen.Library)
                 "settings" -> nav.openTab(Screen.Settings)
+                "account" -> {
+                    nav.openTab(Screen.Settings)
+                    nav.push(Screen.Account)
+                }
             }
         }
 

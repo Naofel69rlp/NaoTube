@@ -87,6 +87,14 @@ shot 20-back-to-field
 key KEYCODE_DPAD_RIGHT 2
 shot 21-field-right-mic
 
+# YouTube account: sign-in screen, then ask Google for a code (nobody enters it).
+adb shell am force-stop com.naotube.tv
+adb shell am start -W -n com.naotube.tv/.MainActivity --es naotube.screen account
+sleep 8
+shot 22-account
+key KEYCODE_DPAD_CENTER 12
+shot 23-account-code
+
 adb logcat -d > shots/logcat.txt
 adb logcat -d -b crash > shots/crash.txt || true
 grep -E "AndroidRuntime|FATAL EXCEPTION|NaoTube" shots/logcat.txt > shots/errors.txt || true

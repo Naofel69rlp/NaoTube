@@ -28,6 +28,18 @@ s=open('api/home.json').read()
 m=re.findall(r'\"(?:continuation|token)\":\"([A-Za-z0-9_\-%=]{40,})\"',s)
 print(m[0] if m else '')")
 [ -n "$cont" ] && call home_cont browse "$(ctx "\"continuation\":\"$cont\"")"
+# Player variants: which one gives the history ("playbackTracking") links?
+pid=$(curl -s -m 30 https://www.youtube.com/iframe_api | grep -oE 'player\\?/[a-z0-9]{8}' | head -1 | grep -oE '[a-z0-9]{8}$')
+sts=$(curl -s -m 30 "https://www.youtube.com/s/player/$pid/player_ias.vflset/en_US/base.js" | grep -oE 'signatureTimestamp:[0-9]+' | head -1 | cut -d: -f2)
+echo "player $pid sts $sts" | tee api/player-info.txt
+call player_sts player "$(ctx "\"videoId\":\"dQw4w9WgXcQ\",\"playbackContext\":{\"contentPlaybackContext\":{\"signatureTimestamp\":${sts:-0}}}")"
+OLD=$(ctx "\"videoId\":\"dQw4w9WgXcQ\",\"playbackContext\":{\"contentPlaybackContext\":{\"signatureTimestamp\":${sts:-0}}}" | sed 's/7.20260901.15.00/5.20260901/')
+call player_v5 player "$OLD"
+for f in api/player*.json; do python3 -c "
+import json,sys
+d=json.load(open('$f'))
+print('$f', d.get('playabilityStatus',{}).get('status'), d.get('playabilityStatus',{}).get('reason'), 'tracking' if 'playbackTracking' in d else 'NO tracking')" | tee -a api/player-info.txt; done
+
 # Can the sign-in client be found the way the app will do it?
 page=$(curl -s -m 30 -A 'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version' -H 'Accept-Language: en-US' https://www.youtube.com/tv)
 js=$(echo "$page" | grep -oE '<script\s+id="base-js"\s+src="[^"]+"' | sed -E 's/.*src="([^"]+)"/\1/')
